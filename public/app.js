@@ -102,10 +102,13 @@ function updateBonusCopy(){
   if(title) title.textContent='🎁 '+qty+' ID Purchase Bonus';
   if(desc) desc.innerHTML=qty+' ID खरीदने पर उसी UTR से <b>1 extra ID claim</b> करें। Claim केवल <b>1 बार</b> और payment approval के <b>24 घंटे के अंदर</b> होगा।';
 }
+function setupChannelPopup(){const popup=$('channelPopup'),close=$('closeChannelPopup');if(!popup||popup.dataset.ready)return;popup.dataset.ready='1';close?.addEventListener('click',()=>popup.classList.add('channel-hidden'));popup.addEventListener('click',e=>{if(e.target===popup)popup.classList.add('channel-hidden');});document.addEventListener('keydown',e=>{if(e.key==='Escape')popup.classList.add('channel-hidden');});}
 async function init(){
+  setupChannelPopup();
   try{
     const r=await fetch('/api/config?ts='+Date.now(),{cache:'no-store'}); config=await r.json(); updateBonusCopy(); const cb=document.querySelector('.claim-box'); if(cb) cb.classList.toggle('hidden', String(config.bonusOfferEnabled||'true')!=='true'); if(!r.ok) throw new Error(config.error||'Configuration failed');
     $('siteName').textContent=config.siteName||'PAKHI'; $('logo').src=config.logo||'/logo.png';
+    const channelPopup=$('channelPopup'), channelLink=String(config.whatsappChannelLink||'').trim(), channelJoin=$('channelJoinLink'); if(channelPopup&&channelJoin){if(/^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(channelLink)){channelJoin.href=channelLink;channelPopup.classList.remove('channel-hidden');}else{channelPopup.classList.add('channel-hidden');}}
     $('wa').href='https://wa.me/'+String(config.whatsapp||'').replace(/\D/g,'');
     const sb=$('stockBanner'); if(sb){ const realStock=Number(config.stock||0); sb.className=realStock>0?'stock-banner in':'stock-banner out empty-stock-notice'; sb.innerHTML=realStock>0?'✓ ID STOCK AVAILABLE • '+realStock+' ID<span class=\"stock-capacity-indicator\" aria-label=\"Stock level\"><span class=\"stock-capacity-fill\"></span></span>':'<span class=\"out-stock-mark\">×</span><span>OUT OF STOCK</span><span class=\"coming-soon\">MORE ID COMING SOON</span>';
       if(realStock>0){ const fill=sb.querySelector('.stock-capacity-fill'); if(fill) fill.style.width=(Math.max(0,Math.min(10,realStock))/10*100)+'%'; } document.querySelector('.store-section')?.classList.toggle('empty-stock', realStock<=0); document.body.classList.toggle('stock-empty-mode', realStock<=0); }

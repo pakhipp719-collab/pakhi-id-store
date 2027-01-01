@@ -235,7 +235,7 @@ function startOrdersAutoRefresh(){
       const pending=voicePendingOrders;
       if(pending.length) latestPaymentRequestId=String(pending[0].order_id); else latestPaymentRequestId=null;
       const ordersSection=$('orders');
-      if(ordersSection && !ordersSection.classList.contains('hidden')) { $('ordersTable').innerHTML=ordersTable(d.orders||[]); }
+      if(ordersSection && !ordersSection.classList.contains('hidden')) $('ordersTable').innerHTML=ordersTable(d.orders||[]);
       $('dash').innerHTML=renderDashboardStats(d);
     }catch(e){ console.warn('Auto refresh:',e); }
     finally{ ordersRefreshBusy=false; }
@@ -249,7 +249,7 @@ async function load(){const r=await fetch('/api/admin/dashboard?ts='+Date.now(),
 checkForNewPaymentRequests(d.orders||[]);
 $('dash').innerHTML=renderDashboardStats(d);
 const s=d.settings||{};window.bonusOfferEnabled=s.bonus_offer_enabled!=='false';$('settings').innerHTML='<div class="gateway-tip">📱 <b>UPI QR:</b> हर order में खरीदी गई ID की संख्या के हिसाब से exact amount वाला UPI QR अपने आप बनेगा. Payment के बाद customer UTR submit करेगा और आप manually approve करेंगे.</div><div class="formgrid">'+[['site_name','Site Name'],['whatsapp_number','WhatsApp Number'],['price_per_id','Price per ID'],['upi_vpa','UPI ID / VPA'],['upi_name','UPI Payee Name']].map(([k,l])=>'<label>'+l+'<input id="s_'+k+'" value="'+esc(s[k]||'')+'"></label>').join('')+'</div><label class="news-label">News / Announcement<textarea id="s_news" rows="4" placeholder="Store news यहाँ लिखें...">'+esc(s.news||'')+'</textarea></label>';
-$('ordersTable').innerHTML=ordersTable(d.orders||[]);
+$('channelSettings').innerHTML='<div class="formgrid"><label>WhatsApp Channel Join Link<input id="s_whatsapp_channel_link" type="url" placeholder="https://whatsapp.com/channel/..." value="'+esc(s.whatsapp_channel_link||'')+'"></label></div><div class="gateway-tip">यह लिंक वेबसाइट खुलते ही आने वाले JOIN NOW popup में इस्तेमाल होगा। खाली रखने पर popup नहीं दिखेगा।</div>';$('ordersTable').innerHTML=ordersTable(d.orders||[]);
 $('inventoryTable').innerHTML='<h3>Current Inventory</h3>'+inventoryTable(d.inventory||[]);
 $('bonusManage').innerHTML=renderBonusManagement(s);$('discountManage').innerHTML=renderPackageDiscountManagement(s);}
 function ordersTable(rows){
@@ -285,6 +285,7 @@ async function approve(id){if(!confirm('Payment verify karke ID release karni ha
 async function rejectOrder(id){if(!confirm('Is payment ko reject karna hai?'))return;const r=await fetch('/api/admin/orders/'+encodeURIComponent(id)+'/reject',{method:'POST'});const d=await r.json();alert(r.ok?'Payment rejected.':d.error||'Reject failed');if(r.ok)load();}
 async function deleteID(id){if(!confirm('Available ID delete karein?'))return;const r=await fetch('/api/admin/inventory/'+id,{method:'DELETE'});if(r.ok)load();}
 async function addIDs(){const lines=$('ids').value.split('\n').map(x=>x.trim()).filter(Boolean);const items=lines.map(line=>{let id='',password='',extra='';if(line.includes('|')){const p=line.split('|').map(x=>x.trim());id=p[0]||'';password=p[1]||'';extra=p.slice(2).join(' | ');}else{const i=line.indexOf(':');if(i<1)return {login_id:'',login_password:'',extra_data:''};id=line.slice(0,i).trim();password=line.slice(i+1).trim();}return {login_id:id,login_password:password,extra_data:extra};});if(items.some(x=>!x.login_id||!x.login_password))return alert('Har line mein ID:Password likhein. Example: NILAN010:Password@213');const r=await fetch('/api/admin/inventory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})});const d=await r.json();alert(r.ok?'IDs added successfully.':d.error||'Failed');if(r.ok){$('ids').value='';load();}}
+async function saveChannelSettings(){const value=String($('s_whatsapp_channel_link')?.value||'').trim();if(value && !/^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(value))return alert('Valid WhatsApp Channel link डालें.');const r=await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({whatsapp_channel_link:value})});const d=await r.json().catch(()=>({}));alert(r.ok?'WhatsApp Channel link saved.':'Failed: '+(d.error||'Unable to save'));if(r.ok)load();}
 async function saveSettings(){const keys=['site_name','whatsapp_number','price_per_id','upi_vpa','upi_name','news'];const body={};keys.forEach(k=>body[k]=$('s_'+k).value);body.price_per_id=String(Number(body.price_per_id));body.bonus_offer_enabled=window.bonusOfferEnabled?'true':'false';const r=await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));alert(r.ok?'Settings saved. Website rate is now ₹'+Number(d.pricePerId||0).toLocaleString('en-IN')+' per ID.':'Failed: '+(d.error||'Unable to save'));if(r.ok)load();}
 window.bonusOfferEnabled=true;
 function toggleBonusOffer(){window.bonusOfferEnabled=!window.bonusOfferEnabled;const b=$('bonusToggle');if(b){b.className='bonus-toggle '+(window.bonusOfferEnabled?'on':'off');b.textContent=window.bonusOfferEnabled?'🟢 BONUS OFFER ON':'🔴 BONUS OFFER OFF';}saveSettings();}
